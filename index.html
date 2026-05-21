@@ -4,47 +4,780 @@
 
 <head>
 
-<meta charset="UTF-8">
+    <meta charset="UTF-8">
 
-<title>Kertas Kotak</title>
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
 
-<style>
+    <title>Drawing App Pro</title>
 
-body{
-    margin:0;
-    background:#222;
-    overflow:hidden;
-}
+    <style>
 
-canvas{
+        *{
+            box-sizing:border-box;
+        }
 
-    width:100vw;
-    height:100vh;
+        body{
+            margin:0;
+            background:#111;
+            color:white;
+            font-family:Arial;
+            overflow:hidden;
+        }
 
-    background-color:#f6f0dd;
+        .app{
+            display:grid;
+            grid-template-columns:70px 250px 1fr 260px;
+            height:100vh;
+        }
 
-    background-image:
+        .side,
+        .left,
+        .right{
+            background:#1b1b1b;
+            padding:10px;
+            border-right:1px solid #333;
+        }
 
-        linear-gradient(#d0d0d0 1px, transparent 1px),
+        .right{
+            border-left:1px solid #333;
+        }
 
-        linear-gradient(
-            90deg,
-            #d0d0d0 1px,
-            transparent 1px
-        );
+        button,
+        input,
+        select{
+            width:100%;
+            margin:5px 0;
+            padding:8px;
+            border:0;
+            border-radius:8px;
+        }
 
-    background-size:25px 25px;
+        button{
+            background:#333;
+            color:white;
+            cursor:pointer;
+        }
 
-    display:block;
-}
+        button:hover{
+            background:#267cff;
+        }
 
-</style>
+        .canvasBox{
+            position:relative;
+            background:#555;
+            overflow:hidden;
+        }
+
+        canvas{
+
+            position:absolute;
+
+            transform-origin:0 0;
+
+            cursor:crosshair;
+
+            background-color:#f6f0dd;
+
+            background-image:
+
+                linear-gradient(
+                    #d0d0d0 1px,
+                    transparent 1px
+                ),
+
+                linear-gradient(
+                    90deg,
+                    #d0d0d0 1px,
+                    transparent 1px
+                );
+
+            background-size:25px 25px;
+        }
+
+        .panel{
+            background:#242424;
+            border-radius:12px;
+            padding:10px;
+            margin-bottom:10px;
+        }
+
+        .layer{
+            display:flex;
+            align-items:center;
+            gap:8px;
+            background:#333;
+            padding:8px;
+            border-radius:8px;
+            margin:6px 0;
+        }
+
+        .thumb{
+            width:35px;
+            height:35px;
+            background:white;
+            border:1px solid #aaa;
+        }
+
+        .symPanel{
+            position:absolute;
+            right:15px;
+            top:15px;
+            width:240px;
+            background:#181818ee;
+            border:1px solid #555;
+            border-radius:12px;
+            padding:10px;
+            z-index:10;
+        }
+
+        .hidden{
+            display:none;
+        }
+
+        .zoomBar{
+            position:absolute;
+            bottom:15px;
+            left:50%;
+            transform:translateX(-50%);
+            background:#181818ee;
+            padding:10px;
+            border-radius:12px;
+            display:flex;
+            gap:8px;
+            z-index:10;
+        }
+
+        .zoomBar button{
+            width:55px;
+        }
+
+    </style>
 
 </head>
 
 <body>
 
-<canvas></canvas>
+<div class="app">
+
+    <div class="side">
+
+        <button onclick="tool='brush'">
+            Brush
+        </button>
+
+        <button onclick="tool='eraser'">
+            Eraser
+        </button>
+
+        <button onclick="tool='pan'">
+            Move
+        </button>
+
+        <button onclick="undo()">
+            Undo
+        </button>
+
+        <button onclick="redo()">
+            Redo
+        </button>
+
+        <button onclick="toggleSymPanel()">
+            Ruler
+        </button>
+
+        <button onclick="clearCanvas()">
+            Clear
+        </button>
+
+        <button onclick="saveImage()">
+            Save
+        </button>
+
+    </div>
+
+    <div class="left">
+
+        <div class="panel">
+
+            <h3>Brush</h3>
+
+            <label>Warna</label>
+
+            <input
+                id="color"
+                type="color"
+                value="#000000"
+            >
+
+            <label>Ukuran</label>
+
+            <input
+                id="size"
+                type="range"
+                min="1"
+                max="80"
+                value="6"
+            >
+
+            <label>Opacity</label>
+
+            <input
+                id="opacity"
+                type="range"
+                min="0.1"
+                max="1"
+                step="0.1"
+                value="1"
+            >
+
+            <label>Brush Type</label>
+
+            <select id="brushType">
+
+                <option value="round">
+                    Round
+                </option>
+
+                <option value="square">
+                    Square
+                </option>
+
+                <option value="soft">
+                    Soft
+                </option>
+
+            </select>
+
+        </div>
+
+    </div>
+
+    <div class="canvasBox">
+
+        <div
+            class="symPanel"
+            id="symPanel"
+        >
+
+            <h3>
+                Symmetry Ruler
+            </h3>
+
+            <label>Status</label>
+
+            <select id="symType">
+
+                <option value="none">
+                    Mati
+                </option>
+
+                <option value="mirror">
+                    Mirror
+                </option>
+
+                <option value="radial">
+                    Radial
+                </option>
+
+            </select>
+
+            <label>Jumlah</label>
+
+            <select id="symCount">
+
+                <option value="2">2</option>
+
+                <option value="3">3</option>
+
+                <option value="4">4</option>
+
+                <option value="6">6</option>
+
+                <option value="8">8</option>
+
+            </select>
+
+            <button onclick="toggleGuide()">
+                Hide / Show Guide
+            </button>
+
+        </div>
+
+        <canvas
+            id="canvas"
+            width="1400"
+            height="900"
+        ></canvas>
+
+        <div class="zoomBar">
+
+            <button onclick="zoomOut()">
+                -
+            </button>
+
+            <button id="zoomText">
+                100%
+            </button>
+
+            <button onclick="zoomIn()">
+                +
+            </button>
+
+        </div>
+
+    </div>
+
+    <div class="right">
+
+        <div class="panel">
+
+            <h3>Layers</h3>
+
+            <div class="layer">
+
+                <span>👁</span>
+
+                <div class="thumb"></div>
+
+                <span>Sketch</span>
+
+            </div>
+
+            <div class="layer">
+
+                <span>👁</span>
+
+                <div class="thumb"></div>
+
+                <span>Line Art</span>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    const canvas =
+        document.getElementById("canvas");
+
+    const ctx =
+        canvas.getContext("2d");
+
+    let tool = "brush";
+
+    let drawing = false;
+
+    let panning = false;
+
+    let zoom = 1;
+
+    let offsetX = 40;
+
+    let offsetY = 40;
+
+    let lastX = 0;
+
+    let lastY = 0;
+
+    let centerX = 700;
+
+    let centerY = 450;
+
+    let showGuide = true;
+
+    let undoStack = [];
+
+    let redoStack = [];
+
+    function applyView(){
+
+        canvas.style.transform =
+            `translate(${offsetX}px,${offsetY}px) scale(${zoom})`;
+
+        document.getElementById("zoomText").innerText =
+            Math.round(zoom * 100) + "%";
+    }
+
+    applyView();
+
+    function saveState(){
+
+        undoStack.push(
+            canvas.toDataURL()
+        );
+
+        if(undoStack.length > 20){
+            undoStack.shift();
+        }
+
+        redoStack = [];
+    }
+
+    function restore(data){
+
+        const img = new Image();
+
+        img.onload = ()=>{
+
+            ctx.clearRect(
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+            ctx.drawImage(
+                img,
+                0,
+                0
+            );
+        };
+
+        img.src = data;
+    }
+
+    function undo(){
+
+        if(undoStack.length){
+
+            redoStack.push(
+                canvas.toDataURL()
+            );
+
+            restore(
+                undoStack.pop()
+            );
+        }
+    }
+
+    function redo(){
+
+        if(redoStack.length){
+
+            undoStack.push(
+                canvas.toDataURL()
+            );
+
+            restore(
+                redoStack.pop()
+            );
+        }
+    }
+
+    function pos(e){
+
+        const r =
+            canvas.getBoundingClientRect();
+
+        return {
+
+            x:(e.clientX-r.left)/zoom,
+
+            y:(e.clientY-r.top)/zoom
+        };
+    }
+
+    function start(e){
+
+        if(tool === "pan"){
+
+            panning = true;
+
+            lastX = e.clientX;
+
+            lastY = e.clientY;
+
+            return;
+        }
+
+        saveState();
+
+        drawing = true;
+
+        const p = pos(e);
+
+        lastX = p.x;
+
+        lastY = p.y;
+    }
+
+    function move(e){
+
+        if(panning){
+
+            offsetX +=
+                e.clientX - lastX;
+
+            offsetY +=
+                e.clientY - lastY;
+
+            lastX = e.clientX;
+
+            lastY = e.clientY;
+
+            applyView();
+
+            return;
+        }
+
+        if(!drawing) return;
+
+        const p = pos(e);
+
+        drawSym(
+            lastX,
+            lastY,
+            p.x,
+            p.y
+        );
+
+        lastX = p.x;
+
+        lastY = p.y;
+    }
+
+    function end(){
+
+        drawing = false;
+
+        panning = false;
+    }
+
+    function drawLine(x1,y1,x2,y2){
+
+        ctx.lineWidth =
+            document.getElementById("size").value;
+
+        ctx.globalAlpha =
+            document.getElementById("opacity").value;
+
+        ctx.strokeStyle =
+            tool === "eraser"
+            ? "#f6f0dd"
+            : document.getElementById("color").value;
+
+        ctx.lineCap = "round";
+
+        ctx.beginPath();
+
+        ctx.moveTo(x1,y1);
+
+        ctx.lineTo(x2,y2);
+
+        ctx.stroke();
+
+        ctx.globalAlpha = 1;
+    }
+
+    function drawSym(x1,y1,x2,y2){
+
+        drawLine(x1,y1,x2,y2);
+
+        const type =
+            document.getElementById("symType").value;
+
+        const count =
+            Number(
+                document.getElementById("symCount").value
+            );
+
+        if(type === "mirror"){
+
+            drawLine(
+                centerX-(x1-centerX),
+                y1,
+                centerX-(x2-centerX),
+                y2
+            );
+        }
+
+        if(type === "radial"){
+
+            for(let i=1;i<count;i++){
+
+                const a =
+                    Math.PI*2/count*i;
+
+                const ax =
+                    centerX +
+                    (x1-centerX)*Math.cos(a) -
+                    (y1-centerY)*Math.sin(a);
+
+                const ay =
+                    centerY +
+                    (x1-centerX)*Math.sin(a) +
+                    (y1-centerY)*Math.cos(a);
+
+                const bx =
+                    centerX +
+                    (x2-centerX)*Math.cos(a) -
+                    (y2-centerY)*Math.sin(a);
+
+                const by =
+                    centerY +
+                    (x2-centerX)*Math.sin(a) +
+                    (y2-centerY)*Math.cos(a);
+
+                drawLine(
+                    ax,
+                    ay,
+                    bx,
+                    by
+                );
+            }
+        }
+    }
+
+    function drawGuide(){
+
+        if(!showGuide) return;
+
+        const type =
+            document.getElementById("symType").value;
+
+        const count =
+            Number(
+                document.getElementById("symCount").value
+            );
+
+        if(type === "none") return;
+
+        ctx.save();
+
+        ctx.setLineDash([8,8]);
+
+        ctx.strokeStyle =
+            "rgba(0,0,0,0.5)";
+
+        if(type === "mirror"){
+
+            ctx.beginPath();
+
+            ctx.moveTo(centerX,0);
+
+            ctx.lineTo(
+                centerX,
+                canvas.height
+            );
+
+            ctx.stroke();
+        }
+
+        if(type === "radial"){
+
+            for(let i=0;i<count;i++){
+
+                const a =
+                    Math.PI*2/count*i;
+
+                ctx.beginPath();
+
+                ctx.moveTo(
+                    centerX,
+                    centerY
+                );
+
+                ctx.lineTo(
+                    centerX + Math.cos(a)*1600,
+                    centerY + Math.sin(a)*1600
+                );
+
+                ctx.stroke();
+            }
+        }
+
+        ctx.restore();
+    }
+
+    setInterval(
+        drawGuide,
+        1000
+    );
+
+    function toggleGuide(){
+
+        showGuide = !showGuide;
+    }
+
+    function toggleSymPanel(){
+
+        document
+            .getElementById("symPanel")
+            .classList
+            .toggle("hidden");
+    }
+
+    function zoomIn(){
+
+        zoom += 0.1;
+
+        applyView();
+    }
+
+    function zoomOut(){
+
+        zoom -= 0.1;
+
+        if(zoom < 0.3){
+
+            zoom = 0.3;
+        }
+
+        applyView();
+    }
+
+    function clearCanvas(){
+
+        ctx.clearRect(
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+    }
+
+    function saveImage(){
+
+        const a =
+            document.createElement("a");
+
+        a.download =
+            "gambar.png";
+
+        a.href =
+            canvas.toDataURL();
+
+        a.click();
+    }
+
+    canvas.addEventListener(
+        "mousedown",
+        start
+    );
+
+    canvas.addEventListener(
+        "mousemove",
+        move
+    );
+
+    canvas.addEventListener(
+        "mouseup",
+        end
+    );
+
+    canvas.addEventListener(
+        "mouseleave",
+        end
+    );
+
+</script>
 
 </body>
 
